@@ -23,12 +23,23 @@ export interface Snapshot {
   error: string | null
 }
 
+/** Auslastung dieses Rechners; Verläufe in Prozent, neuester Wert zuletzt. */
+export interface Machine {
+  cpu: number[]
+  memory: number[]
+  cores: number
+  memoryUsed: number
+  memoryTotal: number
+}
+
 declare module 'orca' {
   interface PluginRequests {
     'usage.get': { output: Snapshot }
     'usage.refresh': { output: Snapshot }
+    'machine.get': { output: Machine | null }
   }
   interface PluginPanelEvents {
     'usage.changed': Snapshot
+    'machine.changed': Machine
   }
 }

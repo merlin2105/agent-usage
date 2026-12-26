@@ -1,21 +1,19 @@
 import type { AgentUsage, Snapshot, UsageWindow } from '../protocol'
 import { level, tightest } from '../usage'
+import { collapsible, el, loadCollapsed } from './dom'
 import { LOGOS } from './logos'
+import { mountMachine, showMachine } from './machine-card'
+import { loadOrder, placeTiles, whenIdle } from './sort'
 
 const byId = (id: string) => document.getElementById(id)!
+const machine = byId('machine')
+const hero = byId('hero')
 const refreshButton = byId('refresh') as HTMLButtonElement
 const RING = 2 * Math.PI * 42
 
 let snapshot: Snapshot | null = null
 /** Zuletzt gezeichnete Prozentwerte, damit Balken vom alten zum neuen Wert gleiten. */
 const drawn = new Map<string, number>()
-
-function el(tag: string, className: string, ...children: (Node | string)[]): HTMLElement {
-  const node = document.createElement(tag)
-  node.className = className
-  node.append(...children)
-  return node
-}
 
 function logo(agent: AgentUsage): HTMLElement {
   const node = el('span', 'logo')
@@ -75,25 +73,36 @@ function glide(key: string, to: number, apply: (percent: number) => void): void 
 }
 
 function card(agent: AgentUsage): HTMLElement {
-  const head = el('div', 'head', logo(agent), el('h2', '', agent.name))
-  if (agent.plan) head.append(el('span', 'plan', agent.plan))
+  const head = [logo(agent), el('h2', '', agent.name)]
+  if (agent.plan) head.push(el('span', 'plan', agent.plan))
   if (agent.state !== 'ok') {
     const note = el('span', 'note', agent.state === 'signed-out' ? 'nicht angemeldet' : 'Abruf fehlgeschlagen')
     if (agent.error) note.title = agent.error
-    head.append(note)
+    head.push(note)
   }
   for (const { currency, total } of agent.balances) {
-    head.append(el('span', 'balance', total.toLocaleString('de-DE', { style: 'currency', currency })))
+    head.push(el('span', 'balance', total.toLocaleString('de-DE', { style: 'currency', currency })))
   }
-  const node = el('article', 'card', head)
+  const node = el('article', 'card')
   node.dataset.agent = agent.id
+  node.dataset.tile = agent.id
   node.dataset.state = agent.state
-  if (agent.windows.length) node.append(el('div', 'meters', ...agent.windows.map((w) => meter(agent, w))))
+  if (agent.windows.length) {
+    const brief = el('span', 'brief', ...agent.windows.map((w) => {
+      const part = el('span', 'percent', `${Math.round(w.percent)} %`)
+      part.title = w.label
+      const item = el('span', '', part)
+      item.dataset.level = level(w.percent)
+      return item
+    }))
+    collapsible(node, agent.id, [...head, brief], el('div', 'meters', ...agent.windows.map((w) => meter(agent, w))))
+  } else {
+    node.append(el('div', 'head', ...head))
+  }
   return node
 }
 
 function renderHero(agents: AgentUsage[]): void {
-  const hero = byId('hero')
   const top = tightest(agents)
   hero.hidden = !top
   if (!top) return
@@ -110,16 +119,18 @@ function renderHero(agents: AgentUsage[]): void {
   })
   ring.append(el('strong', '', String(percent), el('small', '', '%')))
   hero.dataset.level = level(top.window.percent)
-  hero.replaceChildren(
-    ring,
-    el(
-      'div',
-      'summary',
-      el('span', 'eyebrow', 'Am stärksten genutzt'),
-      el('b', '', `${top.agent.name} · ${top.window.label}`),
-      el('span', 'free', `${100 - percent} % frei`),
-      resetText(top.window)
-    )
+  const summary = el(
+    'div',
+    'summary',
+    el('b', '', `${top.agent.name} · ${top.window.label}`),
+    el('span', 'free', `${100 - percent} % frei`),
+    resetText(top.window)
+  )
+  collapsible(
+    hero,
+    'hero',
+    [el('h2', '', 'Am stärksten genutzt'), el('span', 'brief', `${top.agent.name} ${percent} %`)],
+    el('div', 'overview', ring, summary)
   )
 }
 
@@ -142,8 +153,10 @@ function renderStatus(): void {
 function show(next: Snapshot): void {
   snapshot = next
   renderStatus()
-  renderHero(next.agents)
-  byId('agents').replaceChildren(...next.agents.map(card))
+  whenIdle(() => {
+    renderHero(next.agents)
+    placeTiles([machine, hero, ...next.agents.map(card)])
+  })
 }
 
 async function request(name: 'usage.get' | 'usage.refresh'): Promise<void> {
@@ -162,10 +175,20 @@ async function request(name: 'usage.get' | 'usage.refresh'): Promise<void> {
 }
 
 refreshButton.addEventListener('click', () => void request('usage.refresh'))
-orca.plugin.on('usage.changed', show)
 setInterval(() => {
   document.querySelectorAll<HTMLElement>('[data-at]').forEach((node) => {
     node.textContent = until(Number(node.dataset.at))
   })
 }, 30_000)
-void request('usage.get')
+
+async function start(): Promise<void> {
+  await Promise.all([loadCollapsed(), loadOrder()]).catch((error) =>
+    console.error('Gespeicherte Ansicht nicht lesbar', error)
+  )
+  mountMachine()
+  orca.plugin.on('usage.changed', show)
+  orca.plugin.on('machine.changed', showMachine)
+  void orca.plugin.request('machine.get').then(showMachine, () => showMachine(null))
+  await request('usage.get')
+}
+void start()

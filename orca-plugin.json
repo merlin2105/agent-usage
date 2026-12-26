@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "agent-nutzung",
   "name": "Agent Nutzung",
-  "version": "0.1.0",
-  "description": "Zeigt Limits, Reset-Zeiten und Guthaben aller in Orca eingerichteten Agenten in der Seitenleiste.",
+  "version": "0.3.0",
+  "description": "Zeigt Limits, Reset-Zeiten und Guthaben aller in Orca eingerichteten Agenten in der Seitenleiste, dazu CPU und Speicher dieses Rechners.",
   "engines": { "orca": ">=1.4.248" },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -19,5 +19,5 @@
       { "id": "summary", "text": "Nutzung", "icon": "gauge", "tone": "neutral", "tooltip": "Nutzung aller Agenten", "command": "agentNutzung.open" }
     ]
   },
-  "capabilities": []
+  "capabilities": [{ "kind": "storage:own" }]
 }
