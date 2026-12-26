@@ -14,7 +14,7 @@ export async function loadOrder(): Promise<void> {
   if (Array.isArray(saved)) order = saved.map(String)
 }
 
-/** Zeigt die Kacheln in gespeicherter Reihenfolge; neue kommen ans Ende. */
+/** Shows the tiles in the saved order; new ones go last. */
 export function placeTiles(next: HTMLElement[]): void {
   const rank = (tile: HTMLElement) => {
     const index = order.indexOf(tile.dataset.tile!)
@@ -23,7 +23,7 @@ export function placeTiles(next: HTMLElement[]): void {
   container.replaceChildren(...next.sort((a, b) => rank(a) - rank(b)))
 }
 
-/** Führt `draw` sofort aus, während des Ziehens erst nach dem Loslassen. */
+/** Runs `draw` now, or after the drop while a tile is being dragged. */
 export function whenIdle(draw: () => void): void {
   if (dragging) afterDrop = draw
   else draw()
@@ -31,12 +31,12 @@ export function whenIdle(draw: () => void): void {
 
 function save(): void {
   const now = tiles().map((tile) => tile.dataset.tile!)
-  // Gerade nicht gelieferte Agenten behalten einen Eintrag.
+  // Agents missing from the current data keep an entry.
   order = [...now, ...order.filter((id) => !now.includes(id))]
   void orca.storage.set(KEY, order)
 }
 
-/** Setzt den Nachbarn auf die andere Seite der gezogenen Kachel und lässt ihn dorthin gleiten. */
+/** Puts the neighbour on the other side of the dragged tile and lets it glide there. */
 function swap(neighbour: HTMLElement, move: () => void): void {
   const before = neighbour.offsetTop
   move()
@@ -63,7 +63,7 @@ function drag(tile: HTMLElement, start: PointerEvent): void {
     const top = Math.max(0, Math.min(lowest, wanted))
     const middle = top + tile.offsetHeight / 2
     const half = (other: HTMLElement) => other.offsetTop + other.offsetHeight / 2
-    // Bewegt werden die Nachbarn: die gezogene Kachel selbst bleibt im DOM stehen.
+    // Only neighbours move in the DOM; the dragged tile itself stays put.
     for (;;) {
       const list = shown()
       const index = list.indexOf(tile)
@@ -81,7 +81,7 @@ function drag(tile: HTMLElement, start: PointerEvent): void {
     pointerY = event.clientY
     if (active || Math.abs(pointerY - start.clientY) < 6) return
     active = dragging = true
-    // Erst jetzt: vorher muss ein einfacher Klick beim Knopf ankommen.
+    // Not earlier: a plain click must still reach the header button.
     container.setPointerCapture(start.pointerId)
     tile.classList.add('dragging')
     follow()

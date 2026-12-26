@@ -1,8 +1,8 @@
-import type { AgentUsage, UsageWindow } from './protocol'
+import type { AgentUsage, Period, UsageWindow } from './protocol'
 
 type Json = Record<string, unknown>
 
-/** Reihenfolge wie in Orcas Nutzungsmenü. */
+/** Same order as Orca's own usage menu. */
 const NAMES: Record<string, string> = {
   claude: 'Claude',
   grok: 'Grok',
@@ -23,17 +23,17 @@ const NAMES: Record<string, string> = {
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-function period(minutes: unknown, fallback: string): string {
+function periodOf(minutes: unknown): Period | null {
   if (minutes === 300) return '5h'
-  if (minutes === 10080) return 'Wo.'
-  return fallback
+  if (minutes === 10080) return 'week'
+  return null
 }
 
-function toWindow(value: unknown, label: (raw: Json) => string): UsageWindow[] {
+function toWindow(value: unknown, name: (raw: Json) => Pick<UsageWindow, 'scope' | 'period'>): UsageWindow[] {
   if (!isObject(value) || typeof value.usedPercent !== 'number') return []
   return [
     {
-      label: label(value),
+      ...name(value),
       percent: Math.min(100, Math.max(0, value.usedPercent)),
       resetsAt: typeof value.resetsAt === 'number' ? value.resetsAt : null
     }
@@ -43,17 +43,17 @@ function toWindow(value: unknown, label: (raw: Json) => string): UsageWindow[] {
 function windowsOf(raw: Json): UsageWindow[] {
   if (Array.isArray(raw.buckets) && raw.buckets.length > 0) {
     return raw.buckets.flatMap((bucket) =>
-      toWindow(bucket, (b) => {
-        const name = String(b.name ?? '').replace(/ Models$/, '')
-        return `${name} ${period(b.windowMinutes, '')}`.trim()
-      })
+      toWindow(bucket, (b) => ({
+        scope: String(b.name ?? '').replace(/ Models$/, '') || null,
+        period: periodOf(b.windowMinutes)
+      }))
     )
   }
   return [
-    ...toWindow(raw.session, (w) => period(w.windowMinutes, 'Sitzung')),
-    ...toWindow(raw.weekly, () => 'Wo.'),
-    ...toWindow(raw.fableWeekly, () => 'Fable Wo.'),
-    ...toWindow(raw.monthly, () => 'Monat')
+    ...toWindow(raw.session, (w) => ({ scope: null, period: periodOf(w.windowMinutes) ?? 'session' })),
+    ...toWindow(raw.weekly, () => ({ scope: null, period: 'week' })),
+    ...toWindow(raw.fableWeekly, () => ({ scope: 'Fable', period: 'week' })),
+    ...toWindow(raw.monthly, () => ({ scope: null, period: 'month' }))
   ]
 }
 
@@ -67,11 +67,11 @@ function balancesOf(raw: Json): AgentUsage['balances'] {
   )
 }
 
-/** Macht aus `orca account list --json` die Anzeige; nicht eingerichtete Agenten fallen weg. */
+/** Turns `orca account list --json` into what the panel shows; agents that are not set up are left out. */
 export function parseUsage(answer: unknown): AgentUsage[] {
   const result = isObject(answer) ? answer.result : null
   const limits = isObject(result) ? result.rateLimits : null
-  if (!isObject(limits)) throw new Error('Orca hat keine Nutzungsdaten geliefert')
+  if (!isObject(limits)) throw new Error('Orca returned no usage data')
 
   const agents = Object.keys(NAMES).flatMap((id): AgentUsage[] => {
     const raw = limits[id]
@@ -97,7 +97,7 @@ export function parseUsage(answer: unknown): AgentUsage[] {
   return agents.sort((a, b) => Number(a.state !== 'ok') - Number(b.state !== 'ok'))
 }
 
-/** Das Limit, das am weitesten ausgeschöpft ist. */
+/** The limit that is used up the most. */
 export function tightest(agents: AgentUsage[]): { agent: AgentUsage; window: UsageWindow } | null {
   let top: { agent: AgentUsage; window: UsageWindow } | null = null
   for (const agent of agents) {

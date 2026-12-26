@@ -1,22 +1,33 @@
 {
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
   "manifestVersion": 2,
-  "id": "agent-nutzung",
-  "name": "Agent Nutzung",
-  "version": "0.3.0",
-  "description": "Zeigt Limits, Reset-Zeiten und Guthaben aller in Orca eingerichteten Agenten in der Seitenleiste, dazu CPU und Speicher dieses Rechners.",
-  "engines": { "orca": ">=1.4.248" },
+  "id": "agent-usage",
+  "name": "Agent Usage",
+  "version": "1.0.0",
+  "description": "Limits, reset times and balances of every agent set up in Orca, plus CPU and memory of this computer, in one sidebar panel. Linux only for now. English and German.",
+  "author": { "name": "merlin2105", "url": "https://github.com/merlin2105" },
+  "repository": "https://github.com/merlin2105/agent-usage",
+  "homepage": "https://github.com/merlin2105/agent-usage",
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "cover": { "path": "assets/cover.png", "alt": "Agent Usage panel with limits of several agents and the load of this computer" },
+  "screenshots": [
+    { "path": "assets/themes.png", "alt": "The panel in a dark and a light theme", "caption": "Follows Orca's dark or light theme" },
+    { "path": "assets/arrange.png", "alt": "A tile being dragged, and a panel with folded tiles", "caption": "Drag tiles where you want them and fold what you don't need" }
+  ],
+  "engines": { "orca": ">=1.4.274" },
   "execution": "trusted-worker",
   "pluginApi": 1,
   "main": "src/worker.ts",
   "contributes": {
     "panels": [
-      { "id": "usage", "title": "Agent Nutzung", "icon": "gauge", "entry": "src/panel/index.html", "ui": "html" }
+      { "id": "usage", "title": "Agent Usage", "icon": { "path": "M12 2 A10 10 0 1 1 2 12 M7 13 h2 l3 -5.5 l2.5 8 l1 -2.5 h1.5" }, "entry": "src/panel/index.html", "ui": "html" }
     ],
     "commands": [
-      { "id": "agentNutzung.open", "title": "Agent Nutzung: Panel öffnen", "when": "global" }
+      { "id": "agentUsage.open", "title": "Agent Usage: Show panel", "when": "global" }
     ],
     "statusBarItems": [
-      { "id": "summary", "text": "Nutzung", "icon": "gauge", "tone": "neutral", "tooltip": "Nutzung aller Agenten", "command": "agentNutzung.open" }
+      { "id": "summary", "text": "Agent Usage", "icon": "gauge", "tone": "neutral", "tooltip": "Usage of all agents", "command": "agentUsage.open" }
     ]
   },
   "capabilities": [{ "kind": "storage:own" }]

@@ -1,6 +1,10 @@
-// Vertrag zwischen Panel und Worker.
+// Contract between the panel and the worker.
+export type Period = '5h' | 'week' | 'month' | 'session'
+
 export interface UsageWindow {
-  label: string
+  /** Model group the limit applies to, e.g. `Gemini`; null for the whole account. */
+  scope: string | null
+  period: Period | null
   percent: number
   resetsAt: number | null
 }
@@ -17,13 +21,13 @@ export interface AgentUsage {
 
 export interface Snapshot {
   agents: AgentUsage[]
-  /** Letzte erfolgreiche Abfrage in ms, null solange keine geklappt hat. */
+  /** Last successful update in ms, null until one succeeds. */
   fetchedAt: number | null
-  /** Fehler der letzten Abfrage; `agents` enthält dann noch die alten Werte. */
+  /** Error of the last update; `agents` then still holds the old values. */
   error: string | null
 }
 
-/** Auslastung dieses Rechners; Verläufe in Prozent, neuester Wert zuletzt. */
+/** Load of this computer; histories in percent, newest last. */
 export interface Machine {
   cpu: number[]
   memory: number[]

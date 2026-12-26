@@ -2,11 +2,11 @@ import { LIMITS, machineLevel } from '../machine'
 import type { Machine } from '../protocol'
 import type { Level } from '../usage'
 import { collapsible, el } from './dom'
+import { locale, percent, t } from './i18n'
 
-const WORDS: Record<Level, string> = { ok: 'Normal', warn: 'Erhöht', hot: 'Kritisch' }
 const POINTS = 60
-const gib = (bytes: number) => (bytes / 1024 ** 3).toFixed(1).replace('.', ',')
-/** Prozent auf die Höhe der 0..32 hohen Zeichenfläche. */
+const gib = (bytes: number) => (bytes / 1024 ** 3).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+/** Maps percent onto the drawing area, which is 32 high. */
 const y = (percent: number) => 30 - percent * 0.28
 
 function gauge(kind: keyof typeof LIMITS, title: string) {
@@ -51,22 +51,22 @@ const card = document.getElementById('machine')!
 const state = el('span', 'state')
 const brief = el('span', 'brief')
 const cpu = gauge('cpu', 'CPU')
-const memory = gauge('memory', 'Speicher')
+const memory = gauge('memory', t.memory)
 
 export function mountMachine(): void {
-  collapsible(card, 'machine', [el('h2', '', 'Rechner'), brief, state], el('div', 'gauges', cpu.node, memory.node))
+  collapsible(card, 'machine', [el('h2', '', t.machine), brief, state], el('div', 'gauges', cpu.node, memory.node))
 }
 
 export function showMachine(machine: Machine | null): void {
   card.hidden = !machine
   if (!machine) return
   const levels = [
-    cpu.draw(machine.cpu, `${machine.cores} Kerne`),
+    cpu.draw(machine.cpu, t.cores(machine.cores)),
     memory.draw(machine.memory, `${gib(machine.memoryUsed)}/${gib(machine.memoryTotal)} GB`)
   ]
   const worst = levels.includes('hot') ? 'hot' : levels.includes('warn') ? 'warn' : 'ok'
   card.dataset.level = worst
-  state.textContent = WORDS[worst]
-  const last = (history: number[]) => Math.round(history[history.length - 1])
-  brief.textContent = `CPU ${last(machine.cpu)} % · RAM ${last(machine.memory)} %`
+  state.textContent = t.levels[worst]
+  const last = (history: number[]) => percent(history[history.length - 1])
+  brief.textContent = `CPU ${last(machine.cpu)} · RAM ${last(machine.memory)}`
 }

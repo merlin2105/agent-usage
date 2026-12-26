@@ -8,13 +8,13 @@ export function el(tag: string, className: string, ...children: (Node | string)[
 const KEY = 'collapsed'
 let collapsed = new Set<string>()
 
-/** Vor dem ersten Zeichnen laden, damit nichts sichtbar zuklappt. */
+/** Loaded before the first draw, so nothing visibly folds up. */
 export async function loadCollapsed(): Promise<void> {
   const saved = await orca.storage.get(KEY)
   if (Array.isArray(saved)) collapsed = new Set(saved.map(String))
 }
 
-/** Füllt `node` mit einer anklickbaren Kopfzeile und dem Bereich, den sie auf- und zuklappt. */
+/** Fills `node` with a header button and the body it folds and unfolds. */
 export function collapsible(node: HTMLElement, id: string, head: HTMLElement[], body: HTMLElement): void {
   const chevron = el('span', 'chevron')
   chevron.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
