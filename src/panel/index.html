@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Agent Nutzung</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header>
+      <svg class="mark" viewBox="0 0 32 20" aria-hidden="true">
+        <path d="M1 11h5l3-8 5 15 4-12 3 5h10" />
+      </svg>
+      <h1>Nutzung <span>alle Agenten</span></h1>
+      <button id="refresh" type="button" title="Aktualisieren" aria-label="Aktualisieren">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6" /></svg>
+      </button>
+    </header>
+    <p id="status" role="status">Lade Nutzungsdaten …</p>
+    <section id="hero" hidden></section>
+    <main id="agents"></main>
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>

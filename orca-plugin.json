@@ -1,0 +1,23 @@
+{
+  "manifestVersion": 2,
+  "id": "agent-nutzung",
+  "name": "Agent Nutzung",
+  "version": "0.1.0",
+  "description": "Zeigt Limits, Reset-Zeiten und Guthaben aller in Orca eingerichteten Agenten in der Seitenleiste.",
+  "engines": { "orca": ">=1.4.248" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      { "id": "usage", "title": "Agent Nutzung", "icon": "gauge", "entry": "src/panel/index.html", "ui": "html" }
+    ],
+    "commands": [
+      { "id": "agentNutzung.open", "title": "Agent Nutzung: Panel öffnen", "when": "global" }
+    ],
+    "statusBarItems": [
+      { "id": "summary", "text": "Nutzung", "icon": "gauge", "tone": "neutral", "tooltip": "Nutzung aller Agenten", "command": "agentNutzung.open" }
+    ]
+  },
+  "capabilities": []
+}
